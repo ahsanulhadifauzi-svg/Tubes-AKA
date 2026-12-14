@@ -248,6 +248,18 @@ addEventListener('hashchange', tampilView);
 addEventListener('resize', draw);
 tampilView();
 
+async function muatDasar() {
+  try {
+    const res = await fetch('/api/dasar');
+    if (!res.ok) throw new Error('gagal');
+    const d = await res.json();
+    $('n0').value = Math.round(d.n0); $('r').value = Number(d.r.toFixed(5));
+    $('n0').readOnly = $('r').readOnly = true;
+    $('catatanNr').textContent = '...';
+  } catch (e) { /* backend belum jalan */ }
+}
+muatDasar(); 
+
 // FUNGSI: hitung — validasi input, minta backend Go mengukur running time, lalu siapkan halaman grafik
 async function hitung() {
   const g = id => Number($(id).value), galat = $('galat'), tb = $('tombol');
