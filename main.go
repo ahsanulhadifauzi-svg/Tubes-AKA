@@ -26,6 +26,13 @@ type Respons struct {
 	Titik    []Titik `json:"titik"`    // array dari titik hasil ukur
 }
 
+type Dasar struct {
+	N0            float64 `json:"n0"`
+	R             float64 `json:"r"`
+	RataLamaRawat float64 `json:"rataLamaRawat"`
+	Sumber        string  `json:"sumber"`
+}
+
 // FUNGSI: ukurTitik — mengukur waktu iteratif dan/atau rekursif (sesuai metode) untuk satu ukuran input n
 func ukurTitik(metode string, r float64, n int) Titik {
 	t := Titik{N: n}          // Titik digunakan untuk menyimpan hasil ukur untuk satu ukuran input n
@@ -36,6 +43,11 @@ func ukurTitik(metode string, r float64, n int) Titik {
 		t.Rekursif = ukurWaktu(2, r, n)
 	}
 	return t // mengembalikan Titik yang berisi ukuran input n dan waktu eksekusi iteratif/rekursif
+}
+
+func handleDasar(w http.ResponseWriter, req *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(Dasar{N0: N0(), R: R(), RataLamaRawat: RataLamaRawat, Sumber: Sumber})
 }
 
 // fungsi handlebenchark digunakan untuk menangani permintaan HTTP ke endpoint /api/benchmark. Fungsi ini membaca parameter dari query string, mengukur waktu eksekusi fungsi PangkatIteratif dan PangkatRekursif
@@ -83,7 +95,8 @@ func main() {
 		}
 	})
 	http.HandleFunc("/api/benchmark", handleBenchmark) // http.HandleFunc adalah fungsi untuk menangani permintaan HTTP di Go. "/api/benchmark" adalah path yang ditangani, dan handleBenchmark adalah handler yang akan dijalankan ketika ada permintaan ke path tersebut.
-
+	http.HandleFunc("/api/dasar", handleDasar)
+	
 	log.Println("Buka http://localhost:8080")    // mencetak pesan ke terminal agar user tahu alamat server yang dijalankan.
 	log.Fatal(http.ListenAndServe(":8080", nil)) // digunakan untuk menjalankan server HTTP di port 8080. Jika terjadi error saat menjalankan server, log.Fatal akan mencetak pesan error dan menghentikan program.
 }
