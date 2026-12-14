@@ -1,12 +1,7 @@
 // Sumber : Healthcare Dataset, Kaggle, diunggah oleh Prasad Patil
 //
 //	https://www.kaggle.com/datasets/prasad22/healthcare-dataset
-//
-// Catatan: dataset ini SINTETIS (data buatan, bukan data pasien asli).
-// Isi    : jumlah admisi per bulan (dikelompokkan dari kolom Date of Admission), rata-rata lama rawat
-//
-//	(Discharge Date - Date of Admission), dan proporsi pasien tiap obat (kolom Medication).
-//	Dihitung dari berkas healthcare_dataset.csv yang berisi 55.500 baris.
+
 package main
 
 import "math"
