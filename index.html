@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perpangkatan Iteratif vs Rekursif</title>
+<style>
+/* Earth tone: pasir, linen, humus, lempung, oker, lumut */
+:root{--bg:#eadfca;--card:#f8f2e6;--text:#2b2118;--muted:#7a6a55;--line:#d6c6a8;--accent:#c8892b;--on-accent:#2b2118;--c1:#a4502e;--c2:#5f6b3a;--umber:#2b2118;--lumut:#46512a;--sand:#efe4cf;--bayang:0 12px 32px #2b211820;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1510;--card:#261d15;--text:#efe4cf;--muted:#ab9a80;--line:#443727;--accent:#e0a24a;--c1:#e0825a;--c2:#a3b87a;--umber:#33271c;--lumut:#2f3820;--bayang:0 12px 32px #00000066}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+main{padding:0}
+section{min-height:100vh}
+.kartu{background:none;border:0;border-radius:0;padding:0}
+h1,h2{font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 16px}h2{font-size:1.2rem;margin:30px 0 10px}
+.kecil{font-size:.88rem;color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Bilah atas dengan langkah */
+.atas{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px max(20px,5vw);background:var(--bg);border-bottom:1px solid var(--line)}
+.atas strong{font-family:var(--serif);font-size:1.05rem}
+body[data-v=menu] .atas{display:none}
+.langkah{display:flex;align-items:center;gap:10px;font-size:.92rem;color:var(--muted)}
+.langkah i{width:30px;height:1px;background:var(--line)}
+.langkah b{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:6px;border:1px solid currentColor;border-radius:50%;font-size:.78rem}
+body[data-v=input] .s2,body[data-v=grafik] .s3{color:var(--text);font-weight:600}
+body[data-v=input] .s2 b,body[data-v=grafik] .s3 b{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* Halaman 1: menu layar penuh */
+.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:64px max(24px,7vw);background:var(--umber);color:var(--sand)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 80% 90%,transparent 0 30px,#ffffff0b 30px 31px)}
+.hero>*{position:relative}
+.hero .kecil{color:#cdbb99}
+.hero h1{font-size:clamp(1.6rem,3.6vw,2.4rem);margin:12px 0 28px}
+.anggota{list-style:none;margin:0 0 32px;padding:0;border-top:1px solid #ffffff2e}.anggota li{padding:10px 0;border-bottom:1px solid #ffffff2e}
+.hero button{padding:14px 48px;font-size:1.1rem;box-shadow:0 8px 24px #00000055}
+.strata{width:100%;height:auto;max-height:420px}
+.strata .m{fill:#8c9b5a}.strata .o{fill:#d39a3a}.strata .c{fill:#c8643a}
+.strata text{fill:var(--sand);font:italic 700 22px var(--serif)}
+.strata rect{transform-box:fill-box;transform-origin:bottom;animation:tumbuh .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes tumbuh{from{transform:scaleY(0)}}
+@media (max-width:760px){.hero{grid-template-columns:1fr;padding:36px 22px}.strata{max-height:220px}}
+@media (prefers-reduced-motion:reduce){.strata rect{animation:none}}
+
+/* Halaman 2: panel rumus + formulir */
+.pisah{display:grid;grid-template-columns:minmax(300px,.8fr) 1.2fr;min-height:calc(100vh - 58px)}
+.samping{background:var(--lumut);color:var(--sand);padding:56px max(24px,3.5vw)}
+.rumus{font:italic 700 clamp(2rem,4vw,3rem)/1.15 var(--serif);margin:22px 0 26px}
+.arti{margin:0 0 24px}.arti dt{float:left;clear:left;width:2.6rem;font:italic 700 1.25rem var(--serif);color:#e8c27a}.arti dd{margin:0 0 10px 2.6rem}
+.samping p{color:#d9d2b8}
+.formulir{padding:56px max(24px,5vw);max-width:680px}
+@media (max-width:820px){.pisah{grid-template-columns:1fr}.samping,.formulir{padding:32px 22px}}
+
+/* Formulir */
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 22px;cursor:pointer;background:var(--accent);color:var(--on-accent);transition:filter .15s}
+button:hover{filter:brightness(1.07)}button.abu{background:transparent;color:var(--text);border:1px solid var(--line)}button.abu:hover{background:var(--card)}
+button:disabled{opacity:.6;cursor:wait}
+label{display:block;margin:18px 0 5px;font-weight:600}
+input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card);color:var(--text)}
+input[type=file]{font:inherit;max-width:100%}
+input[type=file]::file-selector-button{background:var(--umber);color:var(--sand);border:0;border-radius:8px;padding:8px 16px;margin-right:12px;font:inherit;font-weight:600;cursor:pointer}
+.baris{display:flex;gap:14px;flex-wrap:wrap}.baris>div{flex:1;min-width:130px}
+.radio{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.radio label{margin:0;padding:10px 18px;font-weight:500;cursor:pointer;border-right:1px solid var(--line)}.radio label:last-child{border-right:0}
+.radio input{position:absolute;opacity:0;pointer-events:none}
+.radio label:has(input:checked){background:var(--umber);color:var(--sand)}
+.radio label:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:-3px}
+.aksi{margin-top:28px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.galat{color:var(--c1);margin-top:12px;min-height:1.2em;font-weight:600}
+.unggah{border:2px dashed var(--line);border-radius:12px;padding:18px;margin:6px 0 4px;background:var(--card)}
+.unggah label{margin-top:0}
+.lencana{display:inline-block;border-radius:6px;padding:3px 12px;font-weight:700;color:#fff8ee;margin:8px 0}
+.ok{background:var(--c2)}.tolak{background:var(--c1)}.unggah ul{margin:6px 0 0;padding-left:20px}
+
+/* Halaman 3: grafik lebar + strip angka */
+#grafik{max-width:1180px;margin:0 auto;padding:40px max(20px,4vw) 64px;min-height:0}
+.strip{display:flex;flex-wrap:wrap;margin:6px 0 22px}
+.strip>div{flex:1;min-width:200px;padding:6px 22px 6px 0;margin-right:22px;border-right:1px solid var(--line)}.strip>div:last-child{border-right:0;margin-right:0}
+.strip b{display:block;font:700 1.7rem var(--serif);font-variant-numeric:tabular-nums}
+.strip .besar b{font-size:3.4rem;line-height:1.05;color:var(--c1)}
+.strip span{font-size:.88rem;color:var(--muted)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.bar button{padding:6px 14px}
+.wadah{position:relative}
+canvas{width:100%;height:clamp(340px,54vh,540px);display:block;touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--bayang)}
+canvas.geser{cursor:grabbing}
+#tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.85rem;display:none;white-space:nowrap;box-shadow:var(--bayang)}
+.legenda{margin-top:8px}.legenda span{margin-right:22px}.legenda i{display:inline-block;width:20px;height:5px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.tabel{max-height:320px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 16px;text-align:right;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--card);font-weight:600}
+
+/* Satu halaman = satu layar. Di layar kecil, halaman boleh digulir. */
+:root{--atas:60px}
+.atas{height:var(--atas);padding-block:0}
+section{min-height:0}
+.hero{padding-block:36px}
+.hero h1{font-size:clamp(1.4rem,2.8vw,2.1rem);margin:10px 0 22px}
+.anggota{margin-bottom:26px}
+.strata{max-height:min(420px,68vh)}
+.samping{padding:32px max(24px,3.5vw);overflow:auto}
+.rumus{margin:12px 0 16px}
+.formulir{display:grid;gap:12px;align-content:center;padding:20px max(24px,4vw);max-width:720px;overflow:auto}
+.formulir label{margin:0 0 4px}
+.unggah{padding:12px 16px;margin:0}
+.unggah summary{cursor:pointer;color:var(--muted);font-size:.88rem;margin-top:6px}
+.formulir .aksi{margin-top:2px}
+.kepala{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.kepala h1{font-size:1.5rem;margin:0}.kepala .aksi{margin:0}
+.strip>div{min-width:150px;padding:2px 18px 2px 0;margin-right:18px}
+.strip b{font-size:1.35rem}.strip .besar b{font-size:2.2rem}
+.badan{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;min-height:0}
+.kiri,.kanan{display:flex;flex-direction:column;min-height:0}
+.wadah{flex:1;min-height:340px}
+.wadah canvas{position:absolute;inset:0;height:100%}
+.kaki{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:8px}.kaki .legenda{margin:0}
+.kanan h2{margin:0 0 6px;font-size:1rem}
+.tabel{flex:1;min-height:0;max-height:none;margin-top:0}
+@media (max-width:899px){.badan{grid-template-columns:1fr}.kanan{min-height:300px}}
+@media (min-width:900px) and (min-height:600px){
+  body{overflow:hidden}
+  .hero{height:100vh;height:100dvh}
+  .pisah{height:calc(100vh - var(--atas));height:calc(100dvh - var(--atas))}
+  #grafik{height:calc(100vh - var(--atas));height:calc(100dvh - var(--atas));display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:14px max(20px,3vw);overflow:hidden}
+  .wadah{min-height:0}
+}
+.samping{display:flex;flex-direction:column}
+.urutan{flex:1;min-height:110px;overflow:auto;border-top:1px solid #ffffff2e;margin-top:14px;padding-top:8px}
+.urutan h2{font-size:1rem;margin:0 0 6px;color:#e8c27a}.urutan .kecil{color:#d9d2b8}
+.mini{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.88rem}
+.mini th,.mini td{padding:3px 8px;text-align:right;border-bottom:1px solid #ffffff22}.mini th:first-child,.mini td:first-child{text-align:left}
+.mini tr.luar td{opacity:.5}
+input[readonly]{opacity:.7;cursor:not-allowed}
+.status .lencana{outline:1px solid #ffffff55}.status ul{margin:6px 0 10px;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<header class="atas"><strong>Perpangkatan: iteratif vs rekursif</strong><nav class="langkah" aria-label="Langkah pengerjaan"><span class="s1"><b>1</b>Menu</span><i></i><span class="s2"><b>2</b>Data</span><i></i><span class="s3"><b>3</b>Grafik</span></nav></header>
+
+<!-- HALAMAN 1: MENU -->
+<section id="menu" class="kartu hero">
+  <div>
+    <div class="kecil">Tugas Besar Analisis Kompleksitas Algoritma, semester ganjil 2026/2027</div> <!-- digunakan untuk tampilan di halaman menu -->
+    <h1>Proyeksi Kebutuhan Sumber Daya Medis (Tempat Tidur dan Obat) dengan Model Pertumbuhan Eksponensial: Analisis Perbandingan Algoritma Perpangkatan Iteratif dan Rekursif</h1>
+    <ul class="anggota"><li>Ahsanul Hadi Fauzi – 103012500310</li><li>Madtrope'i Putra andoki – 103012500398</li><li>Muh Alif Fayyaz – 103012500105</li></ul> <!-- digunakan unutk melihat nama dan nim anggota tim -->
+    <button onclick="location.hash='input'">Mulai</button>
+  </div>
+  <svg class="strata" viewBox="0 0 360 300" role="img" aria-label="Batang yang tingginya tumbuh eksponensial">
+    <text x="0" y="26">N(t) = N₀ · rᵗ</text>
+    <rect class="m" style="--i:0" x="0" y="280" width="32" height="20"/><rect class="m" style="--i:1" x="40" y="272" width="32" height="28"/>
+    <rect class="m" style="--i:2" x="80" y="262" width="32" height="38"/><rect class="o" style="--i:3" x="120" y="247" width="32" height="53"/>
+    <rect class="o" style="--i:4" x="160" y="227" width="32" height="73"/><rect class="o" style="--i:5" x="200" y="200" width="32" height="100"/>
+    <rect class="c" style="--i:6" x="240" y="162" width="32" height="138"/><rect class="c" style="--i:7" x="280" y="109" width="32" height="191"/>
+    <rect class="c" style="--i:8" x="320" y="37" width="32" height="263"/>
+  </svg>
+</section>
+
+<!-- HALAMAN 2: MASUKAN DATA -->
+<section id="input" class="kartu pisah" hidden>
+  <aside class="samping">
+    <h1>Masukan data</h1>
+    <div class="rumus">N(t) = N₀ · rᵗ</div>
+    <dl class="arti">
+      <dt>N₀</dt><dd>pasien pada periode awal</dd>
+      <dt>r</dt><dd>faktor pertumbuhan per periode</dd>
+      <dt>t</dt><dd>jumlah periode ke depan, sekaligus ukuran input n</dd>
+    </dl>
+    <p>Iteratif mengalikan r sebanyak t kali, jadi O(t). Rekursif membagi dua pangkatnya di tiap langkah, jadi O(log t).</p>
+  </aside>
+  <div class="formulir">
+    <div>
+      <label>Metode</label>
+      <div class="radio">
+        <label><input type="radio" name="metode" value="iteratif"> Iteratif O(n)</label>
+        <label><input type="radio" name="metode" value="rekursif"> Rekursif O(log n)</label>
+        <label><input type="radio" name="metode" value="keduanya" checked> Bandingkan keduanya</label>
+      </div>
+    </div>
+    <div>
+      <div class="baris">
+        <div><label for="n0">N₀ (pasien awal)</label><input type="number" id="n0" value="1000" min="0"></div>
+        <div><label for="r">r (faktor pertumbuhan)</label><input type="number" id="r" value="1.0001" step="any"></div>
+      </div>
+      <p id="catatanNr" class="kecil" style="margin:4px 0 0">Pakai r dekat 1 agar rᵗ tidak overflow (r = 1,05 sudah overflow di n ≈ 14.500).</p>
+    </div>
+    <div>
+      <label>Ukuran input n (= t, jumlah periode)</label>
+      <div class="baris">
+        <div><span class="kecil">n awal</span><input type="number" id="awal" value="10" min="1"></div>
+        <div><span class="kecil">n akhir (maks 1.000.000)</span><input type="number" id="akhir" value="10000" min="1"></div>
+        <div><span class="kecil">langkah</span><input type="number" id="langkah" value="250" min="1"></div>
+      </div>
+    </div>
+    <div id="galat" class="galat"></div>
+    <div class="aksi"><button class="abu" onclick="location.hash='menu'">Kembali</button><button id="tombol" onclick="hitung()">Hitung</button></div>
+  </div>
+</section>
+
+<!-- HALAMAN 3: GRAFIK -->
+<section id="grafik" class="kartu" hidden>
+  <div class="kepala">
+    <h1>Grafik running time</h1>
+    <div class="aksi"><button class="abu" onclick="location.hash='menu'">Menu</button><button onclick="location.hash='input'">Ubah data</button></div>
+  </div>
+  <div id="ringkasan" class="strip"></div>
+  <div class="badan">
+    <div class="kiri">
+      <div class="bar">
+        <button class="abu" onclick="zoom(1.25)" aria-label="Perkecil">−</button>
+        <button class="abu" onclick="zoom(0.8)" aria-label="Perbesar">+</button>
+        <button class="abu" onclick="reset()">Reset</button>
+        <label style="margin:0 0 0 8px;font-weight:400"><input type="checkbox" id="log" onchange="logY=this.checked;reset()"> Skala log (sumbu y)</label>
+      </div>
+      <div class="wadah"><canvas id="cv"></canvas><div id="tip"></div></div>
+      <div class="kaki"><div id="legenda" class="legenda"></div><span class="kecil">Geser kiri/kanan dengan drag. Zoom dengan scroll atau tombol: makin diperbesar, angka sumbu x makin rapat. Sumbu y menyesuaikan otomatis. Arahkan kursor ke titik untuk melihat nilainya. Sumbu x: ukuran input n, sumbu y: waktu (µs).</span></div>
+    </div>
+    <div class="kanan"><h2>Tabel perbandingan</h2><div class="tabel"><table id="tabel"></table></div></div>
+  </div>
+</section>
+
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let D = null, V = {}, logY = false, hover = null, drag = null;
+const P = { l: 58, r: 16, t: 14, b: 40 };           // margin area grafik
+
+const PESAN_BACKEND = 'Backend Go tidak ditemukan. Jalankan "go run ." di folder proyek, lalu buka http://localhost:8080 di browser (bukan lewat pratinjau atau klik dua kali index.html).';
+// FUNGSI: ramah — mengubah balasan error mentah (404, kode HTML) menjadi kalimat yang mudah dipahami
+function ramah(teks, status) {
+  if (status === 404 || /^\s*</.test(teks || '')) return PESAN_BACKEND;
+  return teks || 'Terjadi kesalahan pada server. Coba lagi.';
+}
+
+// FUNGSI: tampilView — menampilkan satu halaman (menu/input/grafik) sesuai #hash di URL
+function tampilView() {
+  let v = location.hash.slice(1);
+  if (!['menu', 'input', 'grafik'].includes(v)) v = 'menu';
+  if (v === 'grafik' && !D) v = 'input';            // grafik butuh data dulu
+  document.body.dataset.v = v;
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== v);
+  if (v === 'grafik') draw();
+}
+addEventListener('hashchange', tampilView);
+addEventListener('resize', draw);
+tampilView();
+
+// FUNGSI: hitung — validasi input, minta backend Go mengukur running time, lalu siapkan halaman grafik
+async function hitung() {
+  const g = id => Number($(id).value), galat = $('galat'), tb = $('tombol');
+  const metode = document.querySelector('input[name=metode]:checked').value;
+  const n0 = g('n0'), r = g('r'), awal = g('awal'), akhir = g('akhir'), langkah = g('langkah');
+  if (![n0, r, awal, akhir, langkah].every(Number.isFinite) || awal < 1 || akhir < awal || langkah < 1 || akhir > 1e6 || (akhir - awal) / langkah > 500) {
+    galat.textContent = 'Input tidak valid: n awal ≥ 1, n akhir ≤ 1.000.000, langkah ≥ 1, maksimum 500 titik.'; return;
+  }
+  galat.textContent = ''; tb.disabled = true; tb.textContent = 'Menghitung…';
+  try {
+    const q = new URLSearchParams({ metode, n0, r, awal, akhir, langkah });
+    const res = await fetch('/api/benchmark?' + q);                 // endpoint di main.go
+    if (!res.ok) throw new Error(ramah(await res.text(), res.status));
+    const d = await res.json();
+    const seri = [];
+    if (metode !== 'rekursif') seri.push({ nama: 'Iteratif O(n)', k: 'iteratif', v: '--c1' });
+    if (metode !== 'iteratif') seri.push({ nama: 'Rekursif O(log n)', k: 'rekursif', v: '--c2' });
+    D = { titik: d.titik, seri };
+    const L = d.titik[d.titik.length - 1], dua = seri.length === 2 && L.rekursif > 0;
+    $('ringkasan').innerHTML = (dua ? `<div class="besar"><b>${(L.iteratif / L.rekursif).toFixed(0)}×</b><span>rekursif lebih cepat pada n = ${akhir}</span></div>` : '') +
+      `<div><b>${d.proyeksi}</b><span>proyeksi N(t) dari N₀ = ${n0}, r = ${r}, t = ${akhir}</span></div>` +
+      `<div><b>${d.titik.length}</b><span>ukuran input yang diukur</span></div>`;
+    $('legenda').innerHTML = seri.map(s => `<span><i style="background:var(${s.v})"></i>${s.nama}</span>`).join('');
+    isiTabel();
+    $('log').checked = logY = false; fit();
+    location.hash = 'grafik'; tampilView();
+  } catch (e) {
+    galat.textContent = e instanceof TypeError ? PESAN_BACKEND : e.message;
+  } finally { tb.disabled = false; tb.textContent = 'Hitung'; }
+}
+
+// FUNGSI: isiTabel — mengisi tabel perbandingan waktu (µs) dan rasio iteratif/rekursif
+function isiTabel() {
+  const dua = D.seri.length === 2, f = v => (v / 1000).toFixed(3);
+  $('tabel').innerHTML = '<tr><th>n</th>' + D.seri.map(s => `<th>${s.k} (µs)</th>`).join('') + (dua ? '<th>rasio</th>' : '') + '</tr>' +
+    D.titik.map(p => `<tr><td>${p.n}</td>` + D.seri.map(s => `<td>${f(p[s.k])}</td>`).join('') + (dua ? `<td>${(p.iteratif / p.rekursif).toFixed(1)}×</td>` : '') + '</tr>').join('');
+}
+
+const cv = $('cv'), cx = cv.getContext('2d'), tip = $('tip');
+// FUNGSI: ty — ubah nilai waktu ke ruang tampilan (log10 bila skala log aktif)
+const ty = v => logY ? Math.log10(Math.max(v / 1000, 1e-4)) : v / 1000;
+// FUNGSI: W — lebar kanvas dalam piksel CSS
+const W = () => cv.clientWidth;
+// FUNGSI: H — tinggi kanvas dalam piksel CSS
+const H = () => cv.clientHeight;
+// FUNGSI: X — nilai n → posisi piksel horizontal
+const X = n => P.l + (n - V.x0) / (V.x1 - V.x0) * (W() - P.l - P.r);
+// FUNGSI: Y — waktu (ns) → posisi piksel vertikal
+const Y = v => H() - P.b - (ty(v) - V.y0) / (V.y1 - V.y0) * (H() - P.t - P.b);
+// FUNGSI: nx — posisi piksel horizontal → nilai n
+const nx = px => V.x0 + (px - P.l) / (W() - P.l - P.r) * (V.x1 - V.x0);
+// FUNGSI: vy — posisi piksel vertikal → nilai di ruang tampilan sumbu y
+const vy = py => V.y0 + (H() - P.b - py) / (H() - P.t - P.b) * (V.y1 - V.y0);
+// FUNGSI: fmt — memformat angka label sumbu agar ringkas
+const fmt = v => v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toPrecision(2);
+
+// FUNGSI: fit — mengatur rentang x agar seluruh data pas, lalu menyesuaikan y
+function fit() {
+  D.xmin = D.titik[0].n; D.xmax = D.titik[D.titik.length - 1].n;
+  const px = (D.xmax - D.xmin || 2) * 0.03;
+  V = { x0: D.xmin - px, x1: D.xmax + px, y0: 0, y1: 1 };
+  fitY();
+}
+// FUNGSI: fitY — menyesuaikan sumbu y otomatis dengan titik yang sedang terlihat pada rentang x
+function fitY() {
+  const sp = (D.xmax - D.xmin) / Math.max(1, D.titik.length - 1);
+  let lo = Infinity, hi = -Infinity;
+  D.titik.forEach(p => {
+    if (p.n < V.x0 - sp || p.n > V.x1 + sp) return;
+    D.seri.forEach(s => { const v = ty(p[s.k]); lo = Math.min(lo, v); hi = Math.max(hi, v); });
+  });
+  if (!isFinite(lo)) return;
+  const pad = (hi - lo || 1) * 0.1;
+  V.y0 = logY ? lo - pad : 0; V.y1 = hi + pad;
+}
+// FUNGSI: batasi — menjaga agar grafik tidak bisa digeser terlalu jauh dari data
+function batasi() {
+  const lebar = V.x1 - V.x0, lo = D.xmin - lebar * 0.5, hi = D.xmax + lebar * 0.5;
+  if (V.x0 < lo) { V.x0 = lo; V.x1 = lo + lebar; }
+  if (V.x1 > hi) { V.x1 = hi; V.x0 = hi - lebar; }
+}
+// FUNGSI: geserX — menggeser rentang x sejauh dx (satuan n), sumbu y menyesuaikan
+function geserX(dx) { V.x0 += dx; V.x1 += dx; batasi(); fitY(); draw(); }
+// FUNGSI: tickBagus — membuat posisi label sumbu yang bulat (1, 2, 5 × 10^k); makin di-zoom, makin rapat
+function tickBagus(a, b, target) {
+  const kasar = (b - a) / target, p = 10 ** Math.floor(Math.log10(kasar));
+  const langkah = [1, 2, 5, 10].map(m => m * p).find(s => s >= kasar);
+  const hasil = [];
+  for (let v = Math.ceil(a / langkah) * langkah; v <= b + 1e-9; v += langkah) hasil.push(+v.toPrecision(12));
+  return { hasil, langkah };
+}
+// FUNGSI: tickY — posisi label sumbu y: kelipatan bulat (linear) atau pangkat 10 (skala log)
+function tickY() {
+  if (logY && V.y1 - V.y0 >= 1.2) {
+    const hasil = []; for (let k = Math.ceil(V.y0); k <= Math.floor(V.y1); k++) hasil.push(k);
+    return { hasil, langkah: 1 };
+  }
+  return tickBagus(V.y0, V.y1, Math.max(3, Math.floor((H() - P.t - P.b) / 55)));
+}
+// FUNGSI: reset — mengembalikan tampilan grafik ke posisi awal (tombol Reset / klik dua kali)
+function reset() { if (D) { fit(); draw(); } }
+// FUNGSI: zoom — memperbesar/memperkecil rentang x terhadap posisi kursor (f < 1 = perbesar), y menyesuaikan
+function zoom(f, px = W() / 2) {
+  const a = nx(px), rasio = (a - V.x0) / (V.x1 - V.x0);
+  const lebar = Math.min(Math.max((V.x1 - V.x0) * f, 6), (D.xmax - D.xmin) * 3 + 20);
+  V.x0 = a - lebar * rasio; V.x1 = V.x0 + lebar;
+  batasi(); fitY(); draw();
+}
+// FUNGSI: draw — menggambar sumbu, grid, garis tiap algoritma, titik, dan garis penunjuk
+function draw() {
+  if (!D || !cv.clientWidth) return;
+  const dpr = devicePixelRatio || 1, w = W(), h = H(), cs = getComputedStyle(document.documentElement), c = n => cs.getPropertyValue(n).trim();
+  cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx.font = '11px system-ui,sans-serif'; cx.lineWidth = 1;
+  const tyk = tickY(), tx = tickBagus(V.x0, V.x1, Math.max(4, Math.floor((w - P.l - P.r) / 90)));
+  const dec = Math.max(0, Math.ceil(-Math.log10(tyk.langkah) - 1e-9));
+  cx.strokeStyle = c('--line'); cx.fillStyle = c('--muted'); cx.textAlign = 'right';
+  tyk.hasil.forEach(t => {
+    const y = h - P.b - (t - V.y0) / (V.y1 - V.y0) * (h - P.t - P.b);
+    cx.beginPath(); cx.moveTo(P.l, y); cx.lineTo(w - P.r, y); cx.stroke();
+    cx.fillText(logY ? fmt(10 ** t) : t.toFixed(dec), P.l - 6, y + 4);
+  });
+  cx.textAlign = 'center';
+  tx.hasil.forEach(v => {
+    const x = X(v);
+    cx.beginPath(); cx.moveTo(x, P.t); cx.lineTo(x, h - P.b); cx.stroke();
+    cx.fillText(Math.round(v), x, h - P.b + 16);
+  });
+  cx.textAlign = 'center'; cx.fillText('Ukuran input n (= t)', (w + P.l) / 2, h - 6);
+  cx.save(); cx.translate(13, (h - P.b) / 2); cx.rotate(-Math.PI / 2); cx.fillText('Waktu (µs)', 0, 0); cx.restore();
+  cx.save(); cx.beginPath(); cx.rect(P.l, P.t, w - P.l - P.r, h - P.t - P.b); cx.clip();
+  D.seri.forEach(s => {
+    cx.strokeStyle = cx.fillStyle = c(s.v); cx.lineWidth = 2.5; cx.beginPath();
+    D.titik.forEach((p, i) => i ? cx.lineTo(X(p.n), Y(p[s.k])) : cx.moveTo(X(p.n), Y(p[s.k]))); cx.stroke();
+    D.titik.forEach(p => { cx.beginPath(); cx.arc(X(p.n), Y(p[s.k]), hover === p ? 5.5 : 3, 0, 7); cx.fill(); });
+  });
+  if (hover) { cx.strokeStyle = c('--muted'); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(hover.n), P.t); cx.lineTo(X(hover.n), h - P.b); cx.stroke(); }
+  cx.restore();
+}
+
+// FUNGSI (event): mulai menggeser grafik saat tombol mouse/jari ditekan
+cv.addEventListener('pointerdown', e => { drag = { x: e.offsetX, y: e.offsetY, v: { ...V } }; cv.setPointerCapture(e.pointerId); cv.classList.add('geser'); tip.style.display = 'none'; });
+// FUNGSI (event): menggeser grafik saat drag, atau menampilkan tooltip nilai saat kursor lewat
+cv.addEventListener('pointermove', e => {
+  if (drag) {
+    const dx = (e.offsetX - drag.x) / (W() - P.l - P.r) * (drag.v.x1 - drag.v.x0);
+    V.x0 = drag.v.x0 - dx; V.x1 = drag.v.x1 - dx; batasi(); fitY(); draw(); return;
+  }
+  const n = nx(e.offsetX); let best = null;
+  D.titik.forEach(p => { if (!best || Math.abs(p.n - n) < Math.abs(best.n - n)) best = p; });
+  hover = best && Math.abs(X(best.n) - e.offsetX) < 40 && e.offsetX > P.l ? best : null; draw();
+  if (hover) {
+    tip.innerHTML = `<b>n = ${hover.n}</b>` + D.seri.map(s => `<br><span style="color:var(${s.v})">●</span> ${s.nama}: ${(hover[s.k] / 1000).toFixed(3)} µs`).join('');
+    tip.style.display = 'block'; tip.style.left = Math.min(X(hover.n) + 14, W() - tip.offsetWidth - 4) + 'px'; tip.style.top = '16px';
+  } else tip.style.display = 'none';
+});
+// FUNGSI: lepas — mengakhiri mode geser
+const lepas = () => { drag = null; cv.classList.remove('geser'); };
+cv.addEventListener('pointerup', lepas); cv.addEventListener('pointercancel', lepas);
+// FUNGSI (event): menyembunyikan tooltip saat kursor keluar dari grafik
+cv.addEventListener('pointerleave', () => { if (!drag) { hover = null; tip.style.display = 'none'; draw(); } });
+// FUNGSI (event): zoom dengan scroll mouse, berpusat di posisi kursor
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) geserX((e.deltaX || e.deltaY) / (W() - P.l - P.r) * (V.x1 - V.x0));
+  else zoom(e.deltaY < 0 ? 0.85 : 1.18, e.offsetX);
+}, { passive: false });
+cv.addEventListener('dblclick', reset);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+</script>
+</body>
+</html>
