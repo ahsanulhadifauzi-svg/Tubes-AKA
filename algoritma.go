@@ -6,13 +6,14 @@ var sink float64
 
 func PangkatIteratif(r float64, n int) float64 {
 	var i int
+	hasil := 1.0
 	for i = 0; i < n; i++ {
-		r *= r
+		hasil *= r // akan terjadi perulangan sebanyak n kali, sehingga hasil akhir adalah r^n
 	}
-	return r
-}	
+	return hasil
+}
 
-// input size = 0
+// input size = n
 // operasi dasar = di perkalian
 // n =0 sigma n 1
 // = n - 1 + 1
@@ -23,8 +24,9 @@ func PangkatRekursif(r float64, n int) float64 {
 	if n == 0 {
 		return 1
 	} else {
-		hasil := PangkatRekursif(r, n/2)
-		if n%2 == 0 {
+		setengah := PangkatRekursif(r, n/2) // (2^10) = (2^5)^2
+		hasil = setengah * setengah
+		if n%2 == 1 { // jika n ganjil, maka hasil = setengah * setengah * r sebagai contoh, 2^5 = 2^2 * 2^2 * 2
 			hasil *= r
 		}
 	}
@@ -60,9 +62,9 @@ func ukurWaktu(metode int, r float64, n int) float64 {
 				s = PangkatRekursif(r, n)
 			}
 		}
-		d := time.Since(mulai)                       	  // untuk menghitung durasi waktu eksekusi fungsi
-		sink = s                                       		 // menyimpan hasil agar compiler tidak menghapus perhitungan saat diukur
-		if d >= 2*time.Millisecond || ulang >= 1<<24 { 		 // jika durasi eksekusi fungsi sudah lebih dari 2 milidetik atau jumlah pengulangan sudah mencapai batas tertentu, maka keluar dari loop
+		d := time.Since(mulai)                         // untuk menghitung durasi waktu eksekusi fungsi
+		sink = s                                       // menyimpan hasil agar compiler tidak menghapus perhitungan saat diukur
+		if d >= 2*time.Millisecond || ulang >= 1<<24 { // jika durasi eksekusi fungsi sudah lebih dari 2 milidetik atau jumlah pengulangan sudah mencapai batas tertentu, maka keluar dari loop
 			return float64(d.Nanoseconds()) / float64(ulang) // rata-rata nanodetik per pemanggilan
 		}
 		ulang *= 4
